@@ -1,6 +1,6 @@
 --[[
 
-	Rayfield Interface Suite
+	keoirn Interface Suite
 	by Sirius
 
 	shlex  | Designing + Programming
@@ -10,14 +10,14 @@
 
 ]]
 
--- Read first, so secure mode covers Rayfield's output from its first line.
+-- Read first, so secure mode covers keoirn's output from its first line.
 local secureMode = false
 if getgenv then
-	local ok, result = pcall(function() return getgenv().RAYFIELD_SECURE end)
+	local ok, result = pcall(function() return getgenv().keoirn_SECURE end)
 	if ok and result then secureMode = true end
 end
 
--- Rayfield's own console output goes through these locals. Under secure mode they are silent.
+-- keoirn's own console output goes through these locals. Under secure mode they are silent.
 -- They are never assigned as globals: in an executor those are shared with every other script.
 local warn, print, error, assert = warn, print, error, assert
 if secureMode then
@@ -30,7 +30,7 @@ if secureMode then
 end
 
 if debugX then
-	warn('Initialising Rayfield')
+	warn('Initialising keoirn')
 end
 
 
@@ -43,8 +43,8 @@ end
 -- Remote modules are fetched from a fixed commit rather than a branch, so what runs is exactly what
 -- was reviewed and a push to a branch can't change it under every running script. Bump this to
 -- ship a new version of one of them.
-local RAYFIELD_COMMIT = "93a15484026fa46151d5ad9003c734fcff9303f3" -- SiriusSoftwareLtd/Rayfield: icons.lua, sia.lua, scriptsearch.lua
-local RAYFIELD_RAW = "https://raw.githubusercontent.com/SiriusSoftwareLtd/Rayfield/" .. RAYFIELD_COMMIT .. "/"
+local keoirn_COMMIT = "93a15484026fa46151d5ad9003c734fcff9303f3" -- SiriusSoftwareLtd/keoirn: icons.lua, sia.lua, scriptsearch.lua
+local keoirn_RAW = "https://raw.githubusercontent.com/SiriusSoftwareLtd/rayfield/" .. keoirn_COMMIT .. "/"
 
 -- Services
 local UserInputService = getService("UserInputService")
@@ -110,28 +110,28 @@ local function loadWithTimeout(url: string, timeout: number?): ...any
 end
 
 local requestsDisabled = false
-local analyticsOptOut = false -- the player set getgenv().RAYFIELD_ANALYTICS = false
+local analyticsOptOut = false -- the player set getgenv().keoirn_ANALYTICS = false
 local customAssetId = nil
 if getgenv then
-	local ok, result = pcall(function() return getgenv().DISABLE_RAYFIELD_REQUESTS end)
+	local ok, result = pcall(function() return getgenv().DISABLE_keoirn_REQUESTS end)
 	if ok and result then requestsDisabled = true end
-	local ok2, result2 = pcall(function() return getgenv().RAYFIELD_ASSET_ID end)
+	local ok2, result2 = pcall(function() return getgenv().keoirn_ASSET_ID end)
 	if ok2 and type(result2) == "number" then customAssetId = result2 end
-	local ok3, result3 = pcall(function() return getgenv().RAYFIELD_ANALYTICS end)
+	local ok3, result3 = pcall(function() return getgenv().keoirn_ANALYTICS end)
 	if ok3 and result3 == false then analyticsOptOut = true end
 end
 
 local secureWarnings = {}
 local customAssets = {}
 
-local RayfieldLibrary -- assigned below; secureNotify waits for it
+local keoirnLibrary -- assigned below; secureNotify waits for it
 
 local function secureNotify(wType, title, content)
 	if secureWarnings[wType] then return end
 	secureWarnings[wType] = true
 	task.spawn(function()
-		while not RayfieldLibrary or not RayfieldLibrary.Notify do task.wait(0.5) end
-		RayfieldLibrary:Notify({
+		while not keoirnLibrary or not keoirnLibrary.Notify do task.wait(0.5) end
+		keoirnLibrary:Notify({
 			Title = title,
 			Content = content,
 			Duration = 8,
@@ -140,15 +140,15 @@ local function secureNotify(wType, title, content)
 end
 local InterfaceBuild = 'UU2NX'
 local Release = "Build 1.767"
-local RayfieldFolder = "Rayfield"
-local ConfigurationFolder = RayfieldFolder.."/Configurations"
+local keoirnFolder = "keoirn"
+local ConfigurationFolder = keoirnFolder.."/Configurations"
 local ConfigurationExtension = ".rfld"
 local settingsTable = {
 	General = {
 		-- if needs be in order just make getSetting(name)
-		rayfieldOpen = {Type = 'bind', Value = 'K', Name = 'Rayfield Keybind'},
+		keoirnOpen = {Type = 'bind', Value = 'K', Name = 'keoirn Keybind'},
 		-- buildwarnings
-		-- rayfieldprompts
+		-- keoirnprompts
 
 	},
 	System = {
@@ -163,7 +163,7 @@ local settingsTable = {
 
 -- Settings that have been overridden by the developer. These will not be saved to the user's configuration file
 -- Overridden settings always take precedence over settings in the configuration file, and are cleared if the user changes the setting in the UI
-local overriddenSettings: { [string]: any } = {} -- For example, overriddenSettings["System.rayfieldOpen"] = "J"
+local overriddenSettings: { [string]: any } = {} -- For example, overriddenSettings["System.keoirnOpen"] = "J"
 local function overrideSetting(category: string, name: string, value: any)
 	overriddenSettings[category .. "." .. name] = value
 end
@@ -199,7 +199,7 @@ local function callSafely(func, ...)
 	if func then
 		local success, result = pcall(func, ...)
 		if not success then
-			warn("Rayfield | Function failed with error: ", result)
+			warn("keoirn | Function failed with error: ", result)
 			return false
 		else
 			return result
@@ -243,16 +243,16 @@ local function loadSettings()
 	local file = nil
 
 	local success, result =	pcall(function()
-		if callSafely(isfolder, RayfieldFolder) then
-			if callSafely(isfile, RayfieldFolder..'/settings'..ConfigurationExtension) then
-				file = callSafely(readfile, RayfieldFolder..'/settings'..ConfigurationExtension)
+		if callSafely(isfolder, keoirnFolder) then
+			if callSafely(isfile, keoirnFolder..'/settings'..ConfigurationExtension) then
+				file = callSafely(readfile, keoirnFolder..'/settings'..ConfigurationExtension)
 			end
 		end
 
 		-- for debug in studio
 		if useStudio then
 			file = [[
-	{"General":{"rayfieldOpen":{"Value":"K","Type":"bind","Name":"Rayfield Keybind","Element":{"HoldToInteract":false,"Ext":true,"Name":"Rayfield Keybind","Set":null,"CallOnChange":true,"Callback":null,"CurrentKeybind":"K"}}},"System":{"usageAnalytics":{"Value":false,"Type":"toggle","Name":"Usage analytics","Element":{"Ext":true,"Name":"Usage analytics","Set":null,"CurrentValue":false,"Callback":null}}}}
+	{"General":{"keoirnOpen":{"Value":"K","Type":"bind","Name":"keoirn Keybind","Element":{"HoldToInteract":false,"Ext":true,"Name":"keoirn Keybind","Set":null,"CallOnChange":true,"Callback":null,"CurrentKeybind":"K"}}},"System":{"usageAnalytics":{"Value":false,"Type":"toggle","Name":"Usage analytics","Element":{"Ext":true,"Name":"Usage analytics","Set":null,"CurrentValue":false,"Callback":null}}}}
 ]]
 		end
 
@@ -282,7 +282,7 @@ local function loadSettings()
 					local settingType = typeof(default.Value)
 					-- Make sure setting has the correct type
 					if not (settingType == typeof(setting.Value)) then
-						warn("Rayfield | Error parsing settings file. '"..settingName.."' must be a "..settingType)
+						warn("keoirn | Error parsing settings file. '"..settingName.."' must be a "..settingType)
 						continue
 					end
 					default.Value = setting.Value
@@ -302,7 +302,7 @@ local function loadSettings()
 
 	if not success then 
 		if writefile then
-			warn('Rayfield had an issue accessing configuration saving capability.')
+			warn('keoirn had an issue accessing configuration saving capability.')
 		end
 	end
 end
@@ -321,7 +321,7 @@ end
 -- pinned commit, and only once usage analytics are allowed. It starts as a window is
 -- created, before the key system and the settings page, so until the settings page has applied
 -- the saved file, the file itself is read for an opt-out.
-local SIA_TOKEN = "sia_rayfield_bd0f30653a58a75bac2987e3"
+local SIA_TOKEN = "sia_keoirn_bd0f30653a58a75bac2987e3"
 
 local sia = nil
 local siaState = "off" -- "loading" while sia.lua is fetched, then "on"
@@ -332,7 +332,7 @@ local siaLoads = 0 -- counts starts, so a load the player cancelled and restarte
 
 local function savedAnalyticsChoice(): boolean?
 	local ok, value = pcall(function()
-		local path = RayfieldFolder .. "/settings" .. ConfigurationExtension
+		local path = keoirnFolder .. "/settings" .. ConfigurationExtension
 		if not (isfile and readfile and isfile(path)) then return nil end
 		return HttpService:JSONDecode(readfile(path)).System.usageAnalytics.Value
 	end)
@@ -367,11 +367,11 @@ local function siaStart(info: { name: string?, id: any?, token: any?, theme: str
 	local load = siaLoads
 	task.spawn(function()
 		local client = nil
-		local fetched, source = pcall((game :: any).HttpGet, game, RAYFIELD_RAW .. "sia.lua")
+		local fetched, source = pcall((game :: any).HttpGet, game, keoirn_RAW .. "sia.lua")
 		if fetched and type(source) == "string" and #source > 0 then
 			pcall(function()
 				local SIA = (loadstring(source) :: any)()
-				client = SIA.new({ token = SIA_TOKEN, lib = "gen1", libVersion = Release, script = info, theme = info.theme, notify = function(d) pcall(function() RayfieldLibrary:Notify(d) end) end })
+				client = SIA.new({ token = SIA_TOKEN, lib = "gen1", libVersion = Release, script = info, theme = info.theme, notify = function(d) pcall(function() keoirnLibrary:Notify(d) end) end })
 			end)
 		end
 		-- the player may have turned it off while it loaded
@@ -403,10 +403,10 @@ end
 local siaCurrentTab = nil -- the tab on show, whose elements count as seen as they're made
 
 -- An element's handle, for siaUsed, siaSetState and siaError. The settings page is tab 0,
--- which is Rayfield's, not the script's. Labels stay on this side: the client sends a category
+-- which is keoirn's, not the script's. Labels stay on this side: the client sends a category
 -- worked out from them.
 local function siaElement(kind: string, name: any, tab: number?): any
-	-- The Rayfield Settings page (no tab number) is tab 0: SIA keeps it apart from the script's tabs.
+	-- The keoirn Settings page (no tab number) is tab 0: SIA keeps it apart from the script's tabs.
 	tab = tab or 0
 	local handle = { kind = kind, name = tostring(name), tab = tab }
 	table.insert(siaElements, handle)
@@ -444,7 +444,7 @@ if debugX then
 	warn('Moving on to continue initialisation')
 end
 
-RayfieldLibrary = {
+keoirnLibrary = {
 	Flags = {},
 	Theme = {
 		Default = {
@@ -831,17 +831,17 @@ RayfieldLibrary = {
 
 -- Interface Management
 
-local RayfieldAssetId = customAssetId or 10804731440
-local Rayfield = useStudio and script.Parent:FindFirstChild('Rayfield') or game:GetObjects("rbxassetid://"..RayfieldAssetId)[1]
+local keoirnAssetId = customAssetId or 87167989782254
+local keoirn = useStudio and script.Parent:FindFirstChild('keoirn') or game:GetObjects("rbxassetid://"..keoirnAssetId)[1]
 local buildAttempts = 0
 local correctBuild = false
 local warned
 local globalLoaded
 local savedValues -- flag values as last read from or written to the configuration file
-local rayfieldDestroyed = false -- True when RayfieldLibrary:Destroy() is called
+local keoirnDestroyed = false -- True when keoirnLibrary:Destroy() is called
 
 repeat
-	if Rayfield:FindFirstChild('Build') and Rayfield.Build.Value == InterfaceBuild then
+	if keoirn:FindFirstChild('Build') and keoirn.Build.Value == InterfaceBuild then
 		correctBuild = true
 		break
 	end
@@ -849,40 +849,40 @@ repeat
 	correctBuild = false
 
 	if not warned then
-		warn('Rayfield | Build Mismatch')
-		print('Rayfield may encounter issues as you are running an incompatible interface version ('.. ((Rayfield:FindFirstChild('Build') and Rayfield.Build.Value) or 'No Build') ..').\n\nThis version of Rayfield is intended for interface build '..InterfaceBuild..'.')
+		warn('keoirn | Build Mismatch')
+		print('keoirn may encounter issues as you are running an incompatible interface version ('.. ((keoirn:FindFirstChild('Build') and keoirn.Build.Value) or 'No Build') ..').\n\nThis version of keoirn is intended for interface build '..InterfaceBuild..'.')
 		warned = true
 	end
 
 	local toDestroy
-	toDestroy, Rayfield = Rayfield, useStudio and script.Parent:FindFirstChild('Rayfield') or game:GetObjects("rbxassetid://"..RayfieldAssetId)[1]
+	toDestroy, keoirn = keoirn, useStudio and script.Parent:FindFirstChild('keoirn') or game:GetObjects("rbxassetid://"..keoirnAssetId)[1]
 	if toDestroy and not useStudio then toDestroy:Destroy() end
 
 	buildAttempts = buildAttempts + 1
 until buildAttempts >= 2
 
-Rayfield.Enabled = false
+keoirn.Enabled = false
 
 if gethui then
-	Rayfield.Parent = gethui()
+	keoirn.Parent = gethui()
 elseif syn and syn.protect_gui then 
-	syn.protect_gui(Rayfield)
-	Rayfield.Parent = CoreGui
+	syn.protect_gui(keoirn)
+	keoirn.Parent = CoreGui
 elseif not useStudio and CoreGui:FindFirstChild("RobloxGui") then
-	Rayfield.Parent = CoreGui:FindFirstChild("RobloxGui")
+	keoirn.Parent = CoreGui:FindFirstChild("RobloxGui")
 elseif not useStudio then
-	Rayfield.Parent = CoreGui
+	keoirn.Parent = CoreGui
 end
 
--- Running a script again loads a second copy of Rayfield. The copy it replaces is torn down through
+-- Running a script again loads a second copy of keoirn. The copy it replaces is torn down through
 -- this event, which calls its Destroy: that removes its interface and disconnects its input
 -- listeners, which would otherwise keep answering hotkeys for a window nobody can see. Builds
 -- before 1.753 have no event, so those are only hidden and renamed, as before.
-local TEARDOWN_EVENT = "RayfieldTeardown"
+local TEARDOWN_EVENT = "keoirnTeardown"
 
 local function retireInterface(Interface: any)
 	Interface.Enabled = false
-	Interface.Name = "Rayfield-Old"
+	Interface.Name = "keoirn-Old"
 	local teardown = Interface:FindFirstChild(TEARDOWN_EVENT)
 	if teardown and teardown:IsA("BindableEvent") then
 		pcall(function()
@@ -893,8 +893,8 @@ end
 
 -- Search where this copy was put, which is not always CoreGui itself
 if not useStudio then
-	for _, Interface in ipairs(Rayfield.Parent:GetChildren()) do
-		if Interface.Name == Rayfield.Name and Interface ~= Rayfield then
+	for _, Interface in ipairs(keoirn.Parent:GetChildren()) do
+		if Interface.Name == keoirn.Name and Interface ~= keoirn then
 			retireInterface(Interface)
 		end
 	end
@@ -904,20 +904,20 @@ do
 	local teardown = Instance.new("BindableEvent")
 	teardown.Name = TEARDOWN_EVENT
 	teardown.Event:Connect(function()
-		if not rayfieldDestroyed and type(RayfieldLibrary.Destroy) == "function" then
-			RayfieldLibrary:Destroy()
+		if not keoirnDestroyed and type(keoirnLibrary.Destroy) == "function" then
+			keoirnLibrary:Destroy()
 		end
 	end)
-	teardown.Parent = Rayfield
+	teardown.Parent = keoirn
 end
 
 if secureMode and not customAssetId then
-	secureNotify("default_asset", "Secure Mode", "You are using the default Rayfield asset ID. Set RAYFIELD_ASSET_ID to a custom upload to avoid detection.")
+	secureNotify("default_asset", "Secure Mode", "You are using the default keoirn asset ID. Set keoirn_ASSET_ID to a custom upload to avoid detection.")
 end
 
 do
-	local AssetPath = RayfieldFolder.."/Assets"
-	local AssetBaseURL = "https://github.com/SiriusSoftwareLtd/Rayfield/blob/main/assets/"
+	local AssetPath = keoirnFolder.."/Assets"
+	local AssetBaseURL = "https://github.com/SiriusSoftwareLtd/rayfield/blob/main/assets/"
 
 	local assetFiles = {
 		["111263549366178"] = AssetBaseURL.."111263549366178.png?raw=true",
@@ -955,7 +955,7 @@ do
 
 	if hasCustomAsset and hasFilesystem then
 		local ok, err = pcall(function()
-			ensureFolder(RayfieldFolder)
+			ensureFolder(keoirnFolder)
 			ensureFolder(AssetPath)
 
 			local function assetFile(id)
@@ -1000,18 +1000,18 @@ do
 					if success then
 						customAssets[id] = asset
 					else
-						warn("Rayfield | Failed to load custom asset: "..id.." - "..tostring(asset))
+						warn("keoirn | Failed to load custom asset: "..id.." - "..tostring(asset))
 					end
 				end
 			end
 		end)
 
 		if not ok then
-			warn("Rayfield | Failed to load custom assets: "..tostring(err))
-			secureNotify("asset_load_fail", "Rayfield", "Failed to load custom assets. UI images may not display correctly.")
+			warn("keoirn | Failed to load custom assets: "..tostring(err))
+			secureNotify("asset_load_fail", "keoirn", "Failed to load custom assets. UI images may not display correctly.")
 		end
 	elseif secureMode then
-		secureNotify("no_getcustomasset", "Rayfield", "Your executor does not support getcustomasset. Some UI images may not render correctly.")
+		secureNotify("no_getcustomasset", "keoirn", "Your executor does not support getcustomasset. Some UI images may not render correctly.")
 	end
 
 
@@ -1025,32 +1025,32 @@ do
 		end
 	end
 
-	setImage(Rayfield.Main.Shadow.Image, "5587865193")
-	setImage(Rayfield.Main.Topbar.Hide, "10137832201")
-	setImage(Rayfield.Main.Topbar.ChangeSize, "10137941941")
-	setImage(Rayfield.Main.Topbar.Settings, "80503127983237")
-	setImage(Rayfield.Main.Topbar.Icon, "78137979054938")
-	setImage(Rayfield.Main.Topbar.Search, "IconMagnifyingGlass2", true)
-	setImage(Rayfield.Main.Elements.Template.Toggle.Switch.Shadow, "3602733521")
-	setImage(Rayfield.Main.Elements.Template.Slider.Main.Shadow, "3602733521")
-	setImage(Rayfield.Main.Elements.Template.Dropdown.Toggle, "IconChevronTopMedium", true)
-	setImage(Rayfield.Main.Elements.Template.Label.Icon, "11745872910")
-	setImage(Rayfield.Main.Elements.Template.ColorPicker.CPBackground.MainCP, "11413591840")
-	setImage(Rayfield.Main.Elements.Template.ColorPicker.CPBackground.MainCP.MainPoint, "3259050989")
-	setImage(Rayfield.Main.Elements.Template.ColorPicker.ColorSlider.SliderPoint, "3259050989")
-	setImage(Rayfield.Main.TabList.Template.Image, "4483362458")
-	setImage(Rayfield.Main.Search.Search, "18458939117")
-	setImage(Rayfield.Main.Search.Shadow, "5587865193")
-	setImage(Rayfield.Notifications.Template.Icon, "77891951053543")
-	setImage(Rayfield.Notifications.Template.Shadow, "3523728077")
-	setImage(Rayfield.Loading.Banner, "111263549366178")
+	setImage(keoirn.Main.Shadow.Image, "5587865193")
+	setImage(keoirn.Main.Topbar.Hide, "10137832201")
+	setImage(keoirn.Main.Topbar.ChangeSize, "10137941941")
+	setImage(keoirn.Main.Topbar.Settings, "80503127983237")
+	setImage(keoirn.Main.Topbar.Icon, "78137979054938")
+	setImage(keoirn.Main.Topbar.Search, "IconMagnifyingGlass2", true)
+	setImage(keoirn.Main.Elements.Template.Toggle.Switch.Shadow, "3602733521")
+	setImage(keoirn.Main.Elements.Template.Slider.Main.Shadow, "3602733521")
+	setImage(keoirn.Main.Elements.Template.Dropdown.Toggle, "IconChevronTopMedium", true)
+	setImage(keoirn.Main.Elements.Template.Label.Icon, "11745872910")
+	setImage(keoirn.Main.Elements.Template.ColorPicker.CPBackground.MainCP, "11413591840")
+	setImage(keoirn.Main.Elements.Template.ColorPicker.CPBackground.MainCP.MainPoint, "3259050989")
+	setImage(keoirn.Main.Elements.Template.ColorPicker.ColorSlider.SliderPoint, "3259050989")
+	setImage(keoirn.Main.TabList.Template.Image, "4483362458")
+	setImage(keoirn.Main.Search.Search, "18458939117")
+	setImage(keoirn.Main.Search.Shadow, "5587865193")
+	setImage(keoirn.Notifications.Template.Icon, "77891951053543")
+	setImage(keoirn.Notifications.Template.Shadow, "3523728077")
+	setImage(keoirn.Loading.Banner, "111263549366178")
 
 end -- custom asset block
 
 local minSize = Vector2.new(1024, 768)
 local useMobileSizing
 
-if Rayfield.AbsoluteSize.X < minSize.X and Rayfield.AbsoluteSize.Y < minSize.Y then
+if keoirn.AbsoluteSize.X < minSize.X and keoirn.AbsoluteSize.Y < minSize.Y then
 	useMobileSizing = true
 end
 
@@ -1062,24 +1062,24 @@ end
 
 -- Object Variables
 
-local Main = Rayfield.Main
-local MPrompt = Rayfield:FindFirstChild('Prompt')
+local Main = keoirn.Main
+local MPrompt = keoirn:FindFirstChild('Prompt')
 local Topbar = Main.Topbar
 local Elements = Main.Elements
 local LoadingFrame = Main.LoadingFrame
 local TabList = Main.TabList
-local dragBar = Rayfield:FindFirstChild('Drag')
+local dragBar = keoirn:FindFirstChild('Drag')
 local dragInteract = dragBar and dragBar.Interact or nil
 local dragBarCosmetic = dragBar and dragBar.Drag or nil
 
 local dragOffset = 255
 local dragOffsetMobile = 150
 
-Rayfield.DisplayOrder = 100
+keoirn.DisplayOrder = 100
 LoadingFrame.Version.Text = Release
 
 -- Thanks to Latte Softworks for the Lucide integration for Roblox
-local Icons = useStudio and require(script.Parent.icons) or loadWithTimeout(RAYFIELD_RAW .. 'icons.lua')
+local Icons = useStudio and require(script.Parent.icons) or loadWithTimeout(keoirn_RAW .. 'icons.lua')
 -- Variables
 
 local CFileName = nil
@@ -1089,39 +1089,39 @@ local Minimised = false
 local Hidden = false
 local Debounce = false
 local searchOpen = false
-local Notifications = Rayfield.Notifications
-local keybindConnections = {} -- For storing keybind connections to disconnect when Rayfield is destroyed
+local Notifications = keoirn.Notifications
+local keybindConnections = {} -- For storing keybind connections to disconnect when keoirn is destroyed
 
-local SelectedTheme = RayfieldLibrary.Theme.Default
+local SelectedTheme = keoirnLibrary.Theme.Default
 
 local function ChangeTheme(Theme)
 	-- Resolve the theme before assigning it, so a bad name leaves the current theme in place
 	if typeof(Theme) == 'string' then
-		local found = RayfieldLibrary.Theme[Theme]
+		local found = keoirnLibrary.Theme[Theme]
 		if type(found) ~= 'table' then
 			error("There is no theme named "..Theme)
 		end
 		SelectedTheme = found
 	elseif typeof(Theme) == 'table' then
-		local filled = table.clone(RayfieldLibrary.Theme.Default)
+		local filled = table.clone(keoirnLibrary.Theme.Default)
 		for key, value in pairs(Theme) do
 			filled[key] = value
 		end
 		SelectedTheme = filled
 	end
 
-	Rayfield.Main.BackgroundColor3 = SelectedTheme.Background
-	Rayfield.Main.Topbar.BackgroundColor3 = SelectedTheme.Topbar
-	Rayfield.Main.Topbar.CornerRepair.BackgroundColor3 = SelectedTheme.Topbar
-	Rayfield.Main.Shadow.Image.ImageColor3 = SelectedTheme.Shadow
+	keoirn.Main.BackgroundColor3 = SelectedTheme.Background
+	keoirn.Main.Topbar.BackgroundColor3 = SelectedTheme.Topbar
+	keoirn.Main.Topbar.CornerRepair.BackgroundColor3 = SelectedTheme.Topbar
+	keoirn.Main.Shadow.Image.ImageColor3 = SelectedTheme.Shadow
 
-	Rayfield.Main.Topbar.ChangeSize.ImageColor3 = SelectedTheme.TextColor
-	Rayfield.Main.Topbar.Hide.ImageColor3 = SelectedTheme.TextColor
-	Rayfield.Main.Topbar.Search.ImageColor3 = SelectedTheme.TextColor
-	if Topbar:FindFirstChild('RoScripts') then Rayfield.Main.Topbar.RoScripts.ImageColor3 = SelectedTheme.TextColor end
+	keoirn.Main.Topbar.ChangeSize.ImageColor3 = SelectedTheme.TextColor
+	keoirn.Main.Topbar.Hide.ImageColor3 = SelectedTheme.TextColor
+	keoirn.Main.Topbar.Search.ImageColor3 = SelectedTheme.TextColor
+	if Topbar:FindFirstChild('RoScripts') then keoirn.Main.Topbar.RoScripts.ImageColor3 = SelectedTheme.TextColor end
 	if Topbar:FindFirstChild('Settings') then
-		Rayfield.Main.Topbar.Settings.ImageColor3 = SelectedTheme.TextColor
-		Rayfield.Main.Topbar.Divider.BackgroundColor3 = SelectedTheme.ElementStroke
+		keoirn.Main.Topbar.Settings.ImageColor3 = SelectedTheme.TextColor
+		keoirn.Main.Topbar.Divider.BackgroundColor3 = SelectedTheme.ElementStroke
 	end
 
 	Main.Search.BackgroundColor3 = SelectedTheme.TextColor
@@ -1134,7 +1134,7 @@ local function ChangeTheme(Theme)
 		Main.Notice.BackgroundColor3 = SelectedTheme.Background
 	end
 
-	for _, text in ipairs(Rayfield:GetDescendants()) do
+	for _, text in ipairs(keoirn:GetDescendants()) do
 		if text.Parent.Parent ~= Notifications then
 			if text:IsA('TextLabel') or text:IsA('TextBox') then text.TextColor3 = SelectedTheme.TextColor end
 		end
@@ -1185,9 +1185,9 @@ local function getAssetUri(id: any): string
 	if type(id) == "number" then
 		assetUri = "rbxassetid://" .. id
 	elseif type(id) == "string" and not Icons then
-		warn("Rayfield | Cannot use Lucide icons as icons library is not loaded")
+		warn("keoirn | Cannot use Lucide icons as icons library is not loaded")
 	else
-		warn("Rayfield | The icon argument must either be an icon ID (number) or a Lucide icon name (string)")
+		warn("keoirn | The icon argument must either be an icon ID (number) or a Lucide icon name (string)")
 	end
 	return assetUri
 end
@@ -1315,10 +1315,10 @@ local function LoadConfiguration(Configuration)
 	local success, Data = pcall(function() return HttpService:JSONDecode(Configuration) end)
 	local changed
 
-	if not success then warn('Rayfield had an issue decoding the configuration file, please try delete the file and reopen Rayfield.') return end
+	if not success then warn('keoirn had an issue decoding the configuration file, please try delete the file and reopen keoirn.') return end
 
 	-- Iterate through current UI elements' flags
-	for FlagName, Flag in pairs(RayfieldLibrary.Flags) do
+	for FlagName, Flag in pairs(keoirnLibrary.Flags) do
 		local FlagValue = Data[FlagName]
 
 		if (typeof(FlagValue) == 'boolean' and FlagValue == false) or FlagValue then
@@ -1329,9 +1329,9 @@ local function LoadConfiguration(Configuration)
 				applySaved(Flag, FlagValue)
 			end)
 		else
-			warn("Rayfield | Unable to find '"..FlagName.. "' in the save file.")
+			warn("keoirn | Unable to find '"..FlagName.. "' in the save file.")
 			print("The error above may not be an issue if new elements have been added or not been set values.")
-			--RayfieldLibrary:Notify({Title = "Rayfield Flags", Content = "Rayfield was unable to find '"..FlagName.. "' in the save file. Check sirius.menu/discord for help.", Image = 3944688398})
+			--keoirnLibrary:Notify({Title = "keoirn Flags", Content = "keoirn was unable to find '"..FlagName.. "' in the save file. Check sirius.menu/discord for help.", Image = 3944688398})
 		end
 	end
 
@@ -1341,8 +1341,8 @@ end
 
 -- An element created after the file was read still gets its saved value
 local function registerFlag(element)
-	local isNew = RayfieldLibrary.Flags[element.Flag] == nil
-	RayfieldLibrary.Flags[element.Flag] = element
+	local isNew = keoirnLibrary.Flags[element.Flag] == nil
+	keoirnLibrary.Flags[element.Flag] = element
 	local value = savedValues and savedValues[element.Flag]
 	if isNew and value ~= nil then
 		task.defer(applySaved, element, value)
@@ -1357,7 +1357,7 @@ local function SaveConfiguration()
 	end
 
 	local Data = {}
-	for i, v in pairs(RayfieldLibrary.Flags) do
+	for i, v in pairs(keoirnLibrary.Flags) do
 		if v.Type == "ColorPicker" then
 			Data[i] = PackColor(v.Color)
 		else
@@ -1375,7 +1375,7 @@ local function SaveConfiguration()
 
 	-- Keep the saved values of elements the script has not created yet
 	for flag, value in pairs(savedValues or {}) do
-		if RayfieldLibrary.Flags[flag] == nil then
+		if keoirnLibrary.Flags[flag] == nil then
 			Data[flag] = value
 		end
 	end
@@ -1405,9 +1405,9 @@ local function SaveConfiguration()
 	callSafely(writefile, ConfigurationFolder .. "/" .. CFileName .. ConfigurationExtension, tostring(HttpService:JSONEncode(Data)))
 end
 
-function RayfieldLibrary:Notify(data) -- action e.g open messages
+function keoirnLibrary:Notify(data) -- action e.g open messages
 	-- a destroyed interface has no template left to clone
-	if rayfieldDestroyed then return end
+	if keoirnDestroyed then return end
 	task.spawn(function()
 
 		-- Notification Object Creation
@@ -1452,7 +1452,7 @@ function RayfieldLibrary:Notify(data) -- action e.g open messages
 		newNotification.Visible = true
 
 		if data.Actions then
-			warn('Rayfield | Not seeing your actions in notifications?')
+			warn('keoirn | Not seeing your actions in notifications?')
 			print("Notification Actions are being sunset for now, keep up to date on when they're back in the discord. (sirius.menu/discord)")
 		end
 
@@ -1636,9 +1636,9 @@ local function Hide(notify: boolean?)
 	Debounce = true
 	if notify then
 		if useMobilePrompt then 
-			RayfieldLibrary:Notify({Title = "Interface Hidden", Content = "The interface has been hidden, you can unhide the interface by tapping 'Show'.", Duration = 7, Image = 4400697855})
+			keoirnLibrary:Notify({Title = "Interface Hidden", Content = "The interface has been hidden, you can unhide the interface by tapping 'Show'.", Duration = 7, Image = 4400697855})
 		else
-			RayfieldLibrary:Notify({Title = "Interface Hidden", Content = "The interface has been hidden, you can unhide the interface by tapping " .. tostring(getSetting("General", "rayfieldOpen")) .. ".", Duration = 7, Image = 4400697855})
+			keoirnLibrary:Notify({Title = "Interface Hidden", Content = "The interface has been hidden, you can unhide the interface by tapping " .. tostring(getSetting("General", "keoirnOpen")) .. ".", Duration = 7, Image = 4400697855})
 		end
 	end
 
@@ -1801,7 +1801,7 @@ local function saveSettings() -- Save settings to config file
 				script.Parent['get.val'].Value = encoded
 			end
 		end
-		callSafely(writefile, RayfieldFolder..'/settings'..ConfigurationExtension, encoded)
+		callSafely(writefile, keoirnFolder..'/settings'..ConfigurationExtension, encoded)
 	end
 end
 
@@ -1830,14 +1830,14 @@ local function createSettings(window)
 		return
 	end
 
-	local newTab = window:CreateTab('Rayfield Settings', 0, true)
+	local newTab = window:CreateTab('keoirn Settings', 0, true)
 
-	if TabList['Rayfield Settings'] then
-		TabList['Rayfield Settings'].LayoutOrder = 1000
+	if TabList['keoirn Settings'] then
+		TabList['keoirn Settings'].LayoutOrder = 1000
 	end
 
-	if Elements['Rayfield Settings'] then
-		Elements['Rayfield Settings'].LayoutOrder = 1000
+	if Elements['keoirn Settings'] then
+		Elements['keoirn Settings'].LayoutOrder = 1000
 	end
 
 	-- Create sections and elements
@@ -1906,7 +1906,7 @@ end
 -- RoScripts search: a topbar button that opens the script search popout (scriptsearch.lua,
 -- the new Sirius's search on its own, shared with Gen2), fetched at the pinned commit the first
 -- time the button is pressed. The developer turns it off with DisableScriptSearch in the window
--- settings, the player with getgenv().RAYFIELD_SCRIPT_SEARCH = false (true turns it on).
+-- settings, the player with getgenv().keoirn_SCRIPT_SEARCH = false (true turns it on).
 -- Otherwise it is an A/B: SIA's config says what share of players get it ("scripts", 0 for none),
 -- and each player has a fixed bucket from their user id, so they always or never see it.
 -- In a do block, so the main chunk gains one local (Luau allows 200 in a function).
@@ -1923,7 +1923,7 @@ do
 	-- "off", "on", or "ab" (decided by SIA's config)
 	local function modeFor(Settings): string
 		if Settings.DisableScriptSearch or secureMode or useStudio or requestsDisabled or not requestFunc then return "off" end
-		local ok, choice = pcall(function() return getgenv().RAYFIELD_SCRIPT_SEARCH end)
+		local ok, choice = pcall(function() return getgenv().keoirn_SCRIPT_SEARCH end)
 		if ok and choice == false then return "off" end
 		if ok and choice == true then return "on" end
 		return "ab"
@@ -1934,16 +1934,16 @@ do
 	local function loadPopout(): any
 		if popout or loading then return popout end
 		loading = true
-		local fetched, source = pcall((game :: any).HttpGet, game, RAYFIELD_RAW .. "scriptsearch.lua")
+		local fetched, source = pcall((game :: any).HttpGet, game, keoirn_RAW .. "scriptsearch.lua")
 		if fetched and type(source) == "string" and #source > 0 then
 			pcall(function()
 				local ScriptSearch = (loadstring(source) :: any)()
 				popout = ScriptSearch.new({
-					client = "rayfield",
-					parent = Rayfield.Parent,
-					displayOrder = Rayfield.DisplayOrder + 1,
+					client = "keoirn",
+					parent = keoirn.Parent,
+					displayOrder = keoirn.DisplayOrder + 1,
 					notify = function(title, body)
-						pcall(function() RayfieldLibrary:Notify({ Title = title, Content = body, Duration = 5, Image = 4483362748 }) end)
+						pcall(function() keoirnLibrary:Notify({ Title = title, Content = body, Duration = 5, Image = 4483362748 }) end)
 					end,
 					track = function(name) siaCall("track", name) end,
 				})
@@ -1951,7 +1951,7 @@ do
 		end
 		loading = false
 		if not popout then
-			RayfieldLibrary:Notify({ Title = "RoScripts", Content = "Search isn't available right now.", Duration = 5, Image = 4400704299 })
+			keoirnLibrary:Notify({ Title = "RoScripts", Content = "Search isn't available right now.", Duration = 5, Image = 4400704299 })
 		end
 		return popout
 	end
@@ -1991,10 +1991,10 @@ do
 		end
 		button.MouseButton1Click:Connect(function() task.spawn(toggle) end)
 		-- The popout goes when the window does.
-		Rayfield.AncestryChanged:Connect(function(_, parent)
+		keoirn.AncestryChanged:Connect(function(_, parent)
 			if not parent and popout then pcall(popout.destroy, popout) end
 		end)
-		pcall(function() getgenv().RAYFIELD_SCRIPT_SEARCH_OPEN = toggle end)
+		pcall(function() getgenv().keoirn_SCRIPT_SEARCH_OPEN = toggle end)
 	end
 
 	-- Decides whether this player gets RoScripts search, then adds the button. SIA's config
@@ -2015,29 +2015,29 @@ do
 			local player = Players.LocalPlayer
 			if not share or share <= 0 or not player or bucket(player.UserId) >= share then return end
 		end
-		if rayfieldDestroyed then return end
+		if keoirnDestroyed then return end
 		local ok, err = pcall(addButton)
-		if not ok then warn("Rayfield | RoScripts search: " .. tostring(err)) end
+		if not ok then warn("keoirn | RoScripts search: " .. tostring(err)) end
 	end
 end
 
-function RayfieldLibrary:CreateWindow(Settings)
-	if Rayfield:FindFirstChild('Loading') then
-		if getgenv and not getgenv().rayfieldCached then
-			Rayfield.Enabled = true
-			Rayfield.Loading.Visible = true
+function keoirnLibrary:CreateWindow(Settings)
+	if keoirn:FindFirstChild('Loading') then
+		if getgenv and not getgenv().keoirnCached then
+			keoirn.Enabled = true
+			keoirn.Loading.Visible = true
 
 			task.wait(1.4)
-			Rayfield.Loading.Visible = false
+			keoirn.Loading.Visible = false
 		end
 	end
 
-	if getgenv then getgenv().rayfieldCached = true end
+	if getgenv then getgenv().keoirnCached = true end
 
 	if not correctBuild and not Settings.DisableBuildWarnings then
 		task.delay(3, 
 			function() 
-				RayfieldLibrary:Notify({Title = 'Build Mismatch', Content = 'Rayfield may encounter issues as you are running an incompatible interface version ('.. ((Rayfield:FindFirstChild('Build') and Rayfield.Build.Value) or 'No Build') ..').\n\nThis version of Rayfield is intended for interface build '..InterfaceBuild..'.\n\nTry rejoining and then run the script twice.', Image = 4335487866, Duration = 15})		
+				keoirnLibrary:Notify({Title = 'Build Mismatch', Content = 'keoirn may encounter issues as you are running an incompatible interface version ('.. ((keoirn:FindFirstChild('Build') and keoirn.Build.Value) or 'No Build') ..').\n\nThis version of keoirn is intended for interface build '..InterfaceBuild..'.\n\nTry rejoining and then run the script twice.', Image = 4335487866, Duration = 15})		
 			end)
 	end
 
@@ -2053,16 +2053,16 @@ function RayfieldLibrary:CreateWindow(Settings)
 				keybind = string.upper(keybind)
 			end
 			assert(isKeyCode(keybind), "ToggleUIKeybind must be a valid KeyCode")
-			overrideSetting("General", "rayfieldOpen", keybind)
+			overrideSetting("General", "keoirnOpen", keybind)
 		elseif typeof(keybind) == "EnumItem" then
 			assert(keybind.EnumType == Enum.KeyCode, "ToggleUIKeybind must be a KeyCode enum")
-			overrideSetting("General", "rayfieldOpen", keybind.Name)
+			overrideSetting("General", "keoirnOpen", keybind.Name)
 		else
 			error("ToggleUIKeybind must be a string or KeyCode enum")
 		end
 	end
 
-	ensureFolder(RayfieldFolder)
+	ensureFolder(keoirnFolder)
 	pcall(siaStart, {
 		name = Settings.Name, id = Settings.ScriptID, token = Settings.VerificationToken,
 		theme = if type(Settings.Theme) == "string" then Settings.Theme elseif Settings.Theme then "Custom" else "Default",
@@ -2085,11 +2085,11 @@ function RayfieldLibrary:CreateWindow(Settings)
 	end
 
 	LoadingFrame.Version.TextTransparency = 1
-	LoadingFrame.Title.Text = Settings.LoadingTitle or "Rayfield"
+	LoadingFrame.Title.Text = Settings.LoadingTitle or "keoirn"
 	LoadingFrame.Subtitle.Text = Settings.LoadingSubtitle or "Interface Suite"
 
-	if Settings.LoadingTitle ~= "Rayfield Interface Suite" then
-		LoadingFrame.Version.Text = "Rayfield UI"
+	if Settings.LoadingTitle ~= "keoirn Interface Suite" then
+		LoadingFrame.Version.Text = "keoirn UI"
 	end
 
 	if Settings.Icon and Settings.Icon ~= 0 and Topbar:FindFirstChild('Icon') then
@@ -2129,13 +2129,13 @@ function RayfieldLibrary:CreateWindow(Settings)
 	Elements.Visible = false
 	LoadingFrame.Visible = true
 
-	if not Settings.DisableRayfieldPrompts then
+	if not Settings.DisablekeoirnPrompts then
 		task.spawn(function()
-			while not rayfieldDestroyed do
+			while not keoirnDestroyed do
 				task.wait(math.random(180, 600))
-				if rayfieldDestroyed then break end
-				RayfieldLibrary:Notify({
-					Title = "Rayfield Interface",
+				if keoirnDestroyed then break end
+				keoirnLibrary:Notify({
+					Title = "keoirn Interface",
 					Content = "Enjoying this UI library? Find it at sirius.menu/discord",
 					Duration = 7,
 					Image = 4370033185,
@@ -2198,8 +2198,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 	end
 
 	if Settings.Discord and Settings.Discord.Enabled and not useStudio and not secureMode then
-		ensureFolder(RayfieldFolder.."/Discord Invites")
-		local inviteFile = RayfieldFolder.."/Discord Invites".."/"..sanitizeFileName(Settings.Discord.Invite)..ConfigurationExtension
+		ensureFolder(keoirnFolder.."/Discord Invites")
+		local inviteFile = keoirnFolder.."/Discord Invites".."/"..sanitizeFileName(Settings.Discord.Invite)..ConfigurationExtension
 
 		if not callSafely(isfile, inviteFile) then
 			if requestFunc then
@@ -2221,7 +2221,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 			end
 
 			if Settings.Discord.RememberJoins then -- We do logic this way so if the developer changes this setting, the user still won't be prompted, only new users
-				callSafely(writefile, inviteFile,"Rayfield RememberJoins is true for this invite, this invite will not ask you to join again")
+				callSafely(writefile, inviteFile,"keoirn RememberJoins is true for this invite, this invite will not ask you to join again")
 			end
 		end
 	end
@@ -2232,7 +2232,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 			return
 		end
 
-		ensureFolder(RayfieldFolder.."/Key System")
+		ensureFolder(keoirnFolder.."/Key System")
 
 		if typeof(Settings.KeySettings.Key) == "string" then Settings.KeySettings.Key = {Settings.KeySettings.Key} end
 
@@ -2246,7 +2246,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 		-- Keys that were accepted from a key site before, by site address. Used only
 		-- when that site cannot be reached.
 		local keyCheck = { verified = {}, sites = {}, unreachable = false }
-		keyCheck.folder = RayfieldFolder.."/Key System/Verified"
+		keyCheck.folder = keoirnFolder.."/Key System/Verified"
 		keyCheck.file = keyCheck.folder.."/"..keyFileName..ConfigurationExtension
 
 		function keyCheck.remember(key)
@@ -2279,8 +2279,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 				elseif not string.match(string.lower(tostring(Key)), "^%s*https?://") then
 					table.insert(keys, Key) -- a key written out beside the site addresses
 				else
-					print("Rayfield | "..Key.." Error " ..tostring(Success and "The key site returned nothing" or Response))
-					warn('Check docs.sirius.menu for help with Rayfield specific development.')
+					print("keoirn | "..Key.." Error " ..tostring(Success and "The key site returned nothing" or Response))
+					warn('Check docs.sirius.menu for help with keoirn specific development.')
 					if not Success and type(keyCheck.verified[Key]) == "string" and keyCheck.verified[Key] ~= "" then
 						table.insert(keys, keyCheck.verified[Key])
 					else
@@ -2291,7 +2291,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 			Settings.KeySettings.Key = keys
 		end
 
-		local keyFile = RayfieldFolder.."/Key System".."/"..keyFileName..ConfigurationExtension
+		local keyFile = keoirnFolder.."/Key System".."/"..keyFileName..ConfigurationExtension
 
 		if callSafely(isfile, keyFile) then
 			for _, MKey in ipairs(Settings.KeySettings.Key) do
@@ -2304,19 +2304,19 @@ function RayfieldLibrary:CreateWindow(Settings)
 		end
 
 		if not Passthrough and secureMode then
-			warn("Rayfield | Secure Mode: Key system requires a valid saved key. The key UI cannot be shown as it requires loading detectable assets.")
+			warn("keoirn | Secure Mode: Key system requires a valid saved key. The key UI cannot be shown as it requires loading detectable assets.")
 			if keyCheck.unreachable then
-				warn("Rayfield | Unable to reach the key site, so a saved key could not be checked. Run the script again later.")
+				warn("keoirn | Unable to reach the key site, so a saved key could not be checked. Run the script again later.")
 			end
-			Rayfield.Enabled = false
-			return RayfieldLibrary
+			keoirn.Enabled = false
+			return keoirnLibrary
 		end
 
 		if not Passthrough then
 			siaCall("keyScreen", "shown")
 			local AttemptsRemaining = Settings.KeySettings.MaxAttempts or 5
-			Rayfield.Enabled = false
-			local KeyUI = useStudio and script.Parent:FindFirstChild('Key') or game:GetObjects("rbxassetid://11380036235")[1]
+			keoirn.Enabled = false
+			local KeyUI = useStudio and script.Parent:FindFirstChild('Key') or game:GetObjects("rbxassetid://87167989782254")[1]
 
 			KeyUI.Enabled = true
 
@@ -2404,7 +2404,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 					if Settings.KeySettings.SaveKey then
 						callSafely(writefile, keyFile, FoundKey)
 						keyCheck.remember(FoundKey)
-						RayfieldLibrary:Notify({Title = "Key System", Content = "The key for this script has been saved successfully.", Image = 3605522284})
+						keoirnLibrary:Notify({Title = "Key System", Content = "The key for this script has been saved successfully.", Image = 3605522284})
 					end
 				else
 					-- A key that could not be checked does not use up an attempt
@@ -2432,7 +2432,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 				fadeOutKeyUI(KeyMain)
 				task.wait(0.51)
 				Passthrough = true
-				RayfieldLibrary:Destroy()
+				keoirnLibrary:Destroy()
 				KeyUI:Destroy()
 			end)
 		else
@@ -2441,13 +2441,13 @@ function RayfieldLibrary:CreateWindow(Settings)
 	end
 	if Settings.KeySystem then
 		repeat task.wait() until Passthrough
-		if rayfieldDestroyed then return end
+		if keoirnDestroyed then return end
 	end
 	siaCall("window", "open")
 
 	Notifications.Template.Visible = false
 	Notifications.Visible = true
-	Rayfield.Enabled = true
+	keoirn.Enabled = true
 
 	task.wait(0.5)
 	TweenService:Create(Main, TweenInfo.new(0.7, Enum.EasingStyle.Exponential), {BackgroundTransparency = 0}):Play()
@@ -2622,8 +2622,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 				siaUsed(siaHandle, "press")
 				local Success, Response = pcall(ButtonSettings.Callback)
 				if not Success then siaError(siaHandle) end
-				-- Prevents animation from trying to play if the button's callback called RayfieldLibrary:Destroy()
-				if rayfieldDestroyed then
+				-- Prevents animation from trying to play if the button's callback called keoirnLibrary:Destroy()
+				if keoirnDestroyed then
 					return
 				end
 				if not Success then
@@ -2631,8 +2631,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 					TweenService:Create(Button.ElementIndicator, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {TextTransparency = 1}):Play()
 					TweenService:Create(Button.UIStroke, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Transparency = 1}):Play()
 					Button.Title.Text = "Callback Error"
-					print("Rayfield | "..ButtonSettings.Name.." Callback Error " ..tostring(Response))
-					warn('Check docs.sirius.menu for help with Rayfield specific development.')
+					print("keoirn | "..ButtonSettings.Name.." Callback Error " ..tostring(Response))
+					warn('Check docs.sirius.menu for help with keoirn specific development.')
 					task.wait(0.5)
 					Button.Title.Text = ButtonSettings.Name
 					TweenService:Create(Button, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = SelectedTheme.ElementBackground}):Play()
@@ -2730,7 +2730,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 					TweenService:Create(ColorPicker.HexInput, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {Position = UDim2.new(0, 17, 0, 73)}):Play()
 					TweenService:Create(ColorPicker.Interact, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Size = UDim2.new(0.574, 0, 1, 0)}):Play()
 					TweenService:Create(Main.MainPoint, TweenInfo.new(0.2, Enum.EasingStyle.Exponential), {ImageTransparency = 0}):Play()
-					TweenService:Create(Main, TweenInfo.new(0.2, Enum.EasingStyle.Exponential), {ImageTransparency = SelectedTheme ~= RayfieldLibrary.Theme.Default and 0.25 or 0.1}):Play()
+					TweenService:Create(Main, TweenInfo.new(0.2, Enum.EasingStyle.Exponential), {ImageTransparency = SelectedTheme ~= keoirnLibrary.Theme.Default and 0.25 or 0.1}):Play()
 					TweenService:Create(Background, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundTransparency = 0}):Play()
 				else
 					opened = false
@@ -2937,7 +2937,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 				TweenService:Create(ColorPicker, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = SelectedTheme.ElementBackground}):Play()
 			end)
 
-			Rayfield.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
+			keoirn.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
 				for _, rgbinput in ipairs(ColorPicker.RGB:GetChildren()) do
 					if rgbinput:IsA("Frame") then
 						rgbinput.BackgroundColor3 = SelectedTheme.InputBackground
@@ -3062,7 +3062,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 				end
 			end
 
-			Rayfield.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
+			keoirn.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
 				Label.BackgroundColor3 = IgnoreTheme and (Color or Label.BackgroundColor3) or SelectedTheme.SecondaryElementBackground
 				Label.UIStroke.Color = IgnoreTheme and (Color or Label.BackgroundColor3) or SelectedTheme.SecondaryElementStroke
 			end)
@@ -3098,7 +3098,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 				Paragraph.Content.Text = NewParagraphSettings.Content
 			end
 
-			Rayfield.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
+			keoirn.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
 				Paragraph.BackgroundColor3 = SelectedTheme.SecondaryElementBackground
 				Paragraph.UIStroke.Color = SelectedTheme.SecondaryElementStroke
 			end)
@@ -3148,8 +3148,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 					TweenService:Create(Input, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = Color3.fromRGB(85, 0, 0)}):Play()
 					TweenService:Create(Input.UIStroke, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Transparency = 1}):Play()
 					Input.Title.Text = "Callback Error"
-					print("Rayfield | "..InputSettings.Name.." Callback Error " ..tostring(Response))
-					warn('Check docs.sirius.menu for help with Rayfield specific development.')
+					print("keoirn | "..InputSettings.Name.." Callback Error " ..tostring(Response))
+					warn('Check docs.sirius.menu for help with keoirn specific development.')
 					task.wait(0.5)
 					Input.Title.Text = InputSettings.Name
 					TweenService:Create(Input, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = SelectedTheme.ElementBackground}):Play()
@@ -3192,7 +3192,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 				end
 			end
 
-			Rayfield.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
+			keoirn.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
 				Input.InputFrame.BackgroundColor3 = SelectedTheme.InputBackground
 				Input.InputFrame.UIStroke.Color = SelectedTheme.InputStroke
 			end)
@@ -3396,8 +3396,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 								TweenService:Create(Dropdown, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = Color3.fromRGB(85, 0, 0)}):Play()
 								TweenService:Create(Dropdown.UIStroke, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Transparency = 1}):Play()
 								Dropdown.Title.Text = "Callback Error"
-								print("Rayfield | "..DropdownSettings.Name.." Callback Error " ..tostring(Response))
-								warn('Check docs.sirius.menu for help with Rayfield specific development.')
+								print("keoirn | "..DropdownSettings.Name.." Callback Error " ..tostring(Response))
+								warn('Check docs.sirius.menu for help with keoirn specific development.')
 								task.wait(0.5)
 								Dropdown.Title.Text = DropdownSettings.Name
 								TweenService:Create(Dropdown, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = SelectedTheme.ElementBackground}):Play()
@@ -3428,7 +3428,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 						Debounce = false
 					end)
 
-					local themeConnection = Rayfield.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
+					local themeConnection = keoirn.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
 						DropdownOption.UIStroke.Color = SelectedTheme.ElementStroke
 					end)
 					DropdownOption.Destroying:Connect(function()
@@ -3446,7 +3446,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 						droption.BackgroundColor3 = SelectedTheme.DropdownSelected
 					end
 
-					local themeConnection = Rayfield.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
+					local themeConnection = keoirn.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
 						if not table.find(DropdownSettings.CurrentOption, droption.Name) then
 							droption.BackgroundColor3 = SelectedTheme.DropdownUnselected
 						else
@@ -3490,8 +3490,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 					TweenService:Create(Dropdown, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = Color3.fromRGB(85, 0, 0)}):Play()
 					TweenService:Create(Dropdown.UIStroke, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Transparency = 1}):Play()
 					Dropdown.Title.Text = "Callback Error"
-					print("Rayfield | "..DropdownSettings.Name.." Callback Error " ..tostring(Response))
-					warn('Check docs.sirius.menu for help with Rayfield specific development.')
+					print("keoirn | "..DropdownSettings.Name.." Callback Error " ..tostring(Response))
+					warn('Check docs.sirius.menu for help with keoirn specific development.')
 					task.wait(0.5)
 					Dropdown.Title.Text = DropdownSettings.Name
 					TweenService:Create(Dropdown, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = SelectedTheme.ElementBackground}):Play()
@@ -3550,7 +3550,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 				end
 			end
 
-			Rayfield.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
+			keoirn.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
 				Dropdown.Toggle.ImageColor3 = SelectedTheme.TextColor
 				TweenService:Create(Dropdown, TweenInfo.new(0.4, Enum.EasingStyle.Exponential), {BackgroundColor3 = SelectedTheme.ElementBackground}):Play()
 			end)
@@ -3605,7 +3605,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 			end)
 
 			local connection = UserInputService.InputBegan:Connect(function(input, processed)
-				if rayfieldDestroyed then return end
+				if keoirnDestroyed then return end
 				if CheckingForKey then
 					if input.KeyCode ~= Enum.KeyCode.Unknown then
 						local SplitMessage = string.split(tostring(input.KeyCode), ".")
@@ -3640,8 +3640,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 							TweenService:Create(Keybind, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = Color3.fromRGB(85, 0, 0)}):Play()
 							TweenService:Create(Keybind.UIStroke, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Transparency = 1}):Play()
 							Keybind.Title.Text = "Callback Error"
-							print("Rayfield | "..KeybindSettings.Name.." Callback Error " ..tostring(Response))
-							warn('Check docs.sirius.menu for help with Rayfield specific development.')
+							print("keoirn | "..KeybindSettings.Name.." Callback Error " ..tostring(Response))
+							warn('Check docs.sirius.menu for help with keoirn specific development.')
 							task.wait(0.5)
 							Keybind.Title.Text = KeybindSettings.Name
 							TweenService:Create(Keybind, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = SelectedTheme.ElementBackground}):Play()
@@ -3687,7 +3687,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 				end
 			end
 
-			Rayfield.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
+			keoirn.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
 				Keybind.KeybindFrame.BackgroundColor3 = SelectedTheme.InputBackground
 				Keybind.KeybindFrame.UIStroke.Color = SelectedTheme.InputStroke
 			end)
@@ -3712,7 +3712,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 			Toggle.Title.TextTransparency = 1
 			Toggle.Switch.BackgroundColor3 = SelectedTheme.ToggleBackground
 
-			if SelectedTheme ~= RayfieldLibrary.Theme.Default then
+			if SelectedTheme ~= keoirnLibrary.Theme.Default then
 				Toggle.Switch.Shadow.Visible = false
 			end
 
@@ -3778,8 +3778,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 					TweenService:Create(Toggle, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = Color3.fromRGB(85, 0, 0)}):Play()
 					TweenService:Create(Toggle.UIStroke, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Transparency = 1}):Play()
 					Toggle.Title.Text = "Callback Error"
-					print("Rayfield | "..ToggleSettings.Name.." Callback Error " ..tostring(Response))
-					warn('Check docs.sirius.menu for help with Rayfield specific development.')
+					print("keoirn | "..ToggleSettings.Name.." Callback Error " ..tostring(Response))
+					warn('Check docs.sirius.menu for help with keoirn specific development.')
 					task.wait(0.5)
 					Toggle.Title.Text = ToggleSettings.Name
 					TweenService:Create(Toggle, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = SelectedTheme.ElementBackground}):Play()
@@ -3830,8 +3830,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 					TweenService:Create(Toggle, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = Color3.fromRGB(85, 0, 0)}):Play()
 					TweenService:Create(Toggle.UIStroke, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Transparency = 1}):Play()
 					Toggle.Title.Text = "Callback Error"
-					print("Rayfield | "..ToggleSettings.Name.." Callback Error " ..tostring(Response))
-					warn('Check docs.sirius.menu for help with Rayfield specific development.')
+					print("keoirn | "..ToggleSettings.Name.." Callback Error " ..tostring(Response))
+					warn('Check docs.sirius.menu for help with keoirn specific development.')
 					task.wait(0.5)
 					Toggle.Title.Text = ToggleSettings.Name
 					TweenService:Create(Toggle, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = SelectedTheme.ElementBackground}):Play()
@@ -3849,10 +3849,10 @@ function RayfieldLibrary:CreateWindow(Settings)
 			end
 
 
-			Rayfield.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
+			keoirn.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
 				Toggle.Switch.BackgroundColor3 = SelectedTheme.ToggleBackground
 
-				if SelectedTheme ~= RayfieldLibrary.Theme.Default then
+				if SelectedTheme ~= keoirnLibrary.Theme.Default then
 					Toggle.Switch.Shadow.Visible = false
 				end
 
@@ -3892,7 +3892,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 			Slider.UIStroke.Transparency = 1
 			Slider.Title.TextTransparency = 1
 
-			if SelectedTheme ~= RayfieldLibrary.Theme.Default then
+			if SelectedTheme ~= keoirnLibrary.Theme.Default then
 				Slider.Main.Shadow.Visible = false
 			end
 
@@ -3990,8 +3990,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 								TweenService:Create(Slider.UIStroke, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Transparency = 1}):Play()
 								Slider.Title.Text = "Callback Error"
 								siaError(siaHandle)
-								print("Rayfield | "..SliderSettings.Name.." Callback Error " ..tostring(Response))
-								warn('Check docs.sirius.menu for help with Rayfield specific development.')
+								print("keoirn | "..SliderSettings.Name.." Callback Error " ..tostring(Response))
+								warn('Check docs.sirius.menu for help with keoirn specific development.')
 								task.wait(0.5)
 								Slider.Title.Text = SliderSettings.Name
 								TweenService:Create(Slider, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = SelectedTheme.ElementBackground}):Play()
@@ -4026,8 +4026,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 					TweenService:Create(Slider.UIStroke, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Transparency = 1}):Play()
 					Slider.Title.Text = "Callback Error"
 					siaError(siaHandle)
-					print("Rayfield | "..SliderSettings.Name.." Callback Error " ..tostring(Response))
-					warn('Check docs.sirius.menu for help with Rayfield specific development.')
+					print("keoirn | "..SliderSettings.Name.." Callback Error " ..tostring(Response))
+					warn('Check docs.sirius.menu for help with keoirn specific development.')
 					task.wait(0.5)
 					Slider.Title.Text = SliderSettings.Name
 					TweenService:Create(Slider, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundColor3 = SelectedTheme.ElementBackground}):Play()
@@ -4041,8 +4041,8 @@ function RayfieldLibrary:CreateWindow(Settings)
 				end
 			end
 
-			Rayfield.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
-				if SelectedTheme ~= RayfieldLibrary.Theme.Default then
+			keoirn.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
+				if SelectedTheme ~= keoirnLibrary.Theme.Default then
 					Slider.Main.Shadow.Visible = false
 				end
 
@@ -4055,7 +4055,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 			return SliderSettings
 		end
 
-		Rayfield.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
+		keoirn.Main:GetPropertyChangedSignal('BackgroundColor3'):Connect(function()
 			TabButton.UIStroke.Color = SelectedTheme.TabStroke
 
 			if Elements.UIPageLayout.CurrentPage == TabPage then
@@ -4124,9 +4124,9 @@ function RayfieldLibrary:CreateWindow(Settings)
 	function Window.ModifyTheme(NewTheme)
 		local success = pcall(ChangeTheme, NewTheme)
 		if not success then
-			RayfieldLibrary:Notify({Title = 'Unable to Change Theme', Content = 'There is no theme with that name.', Image = 4400704299})
+			keoirnLibrary:Notify({Title = 'Unable to Change Theme', Content = 'There is no theme with that name.', Image = 4400704299})
 		else
-			RayfieldLibrary:Notify({Title = 'Theme Changed', Content = 'Successfully changed theme to '..(typeof(NewTheme) == 'string' and NewTheme or 'Custom Theme')..'.', Image = 4483362748})
+			keoirnLibrary:Notify({Title = 'Theme Changed', Content = 'Successfully changed theme to '..(typeof(NewTheme) == 'string' and NewTheme or 'Custom Theme')..'.', Image = 4483362748})
 		end
 	end
 
@@ -4134,7 +4134,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 		createSettings(Window)
 	end)
 
-	if not success then warn('Rayfield had an issue creating settings.') end
+	if not success then warn('keoirn had an issue creating settings.') end
 
 	task.spawn(startScriptSearch, Settings)
 
@@ -4142,7 +4142,7 @@ function RayfieldLibrary:CreateWindow(Settings)
 	-- Nothing is saved before then, unless the script calls LoadConfiguration itself.
 	task.delay(4, function()
 		if not globalLoaded then
-			RayfieldLibrary.LoadConfiguration()
+			keoirnLibrary.LoadConfiguration()
 		end
 		if Main:FindFirstChild('Notice') and Main.Notice.Visible then
 			TweenService:Create(Main.Notice, TweenInfo.new(0.5, Enum.EasingStyle.Exponential, Enum.EasingDirection.InOut), {Size = UDim2.new(0, 100, 0, 25), Position = UDim2.new(0.5, 0, 0, -100), BackgroundTransparency = 1}):Play()
@@ -4167,17 +4167,17 @@ local function setVisibility(visibility: boolean, notify: boolean?)
 	end
 end
 
-function RayfieldLibrary:SetVisibility(visibility: boolean)
+function keoirnLibrary:SetVisibility(visibility: boolean)
 	setVisibility(visibility, false)
 end
 
-function RayfieldLibrary:IsVisible(): boolean
+function keoirnLibrary:IsVisible(): boolean
 	return not Hidden
 end
 
 local hideHotkeyConnection -- Has to be initialized here since the connection is made later in the script
-function RayfieldLibrary:Destroy()
-	rayfieldDestroyed = true
+function keoirnLibrary:Destroy()
+	keoirnDestroyed = true
 	siaCall("window", "close")
 	if hideHotkeyConnection then
 		hideHotkeyConnection:Disconnect()
@@ -4185,7 +4185,7 @@ function RayfieldLibrary:Destroy()
 	for _, connection in keybindConnections do
 		connection:Disconnect()
 	end
-	Rayfield:Destroy()
+	keoirn:Destroy()
 end
 
 Topbar.ChangeSize.MouseButton1Click:Connect(function()
@@ -4278,7 +4278,7 @@ if Topbar:FindFirstChild('Settings') then
 			end
 
 			siaCurrentTab = nil
-			Elements.UIPageLayout:JumpTo(Elements['Rayfield Settings'])
+			Elements.UIPageLayout:JumpTo(Elements['keoirn Settings'])
 		end)
 	end)
 
@@ -4290,8 +4290,8 @@ Topbar.Hide.MouseButton1Click:Connect(function()
 end)
 
 hideHotkeyConnection = UserInputService.InputBegan:Connect(function(input, processed)
-	if rayfieldDestroyed then return end
-	if (input.KeyCode == Enum.KeyCode[getSetting("General", "rayfieldOpen")]) and not processed then
+	if keoirnDestroyed then return end
+	if (input.KeyCode == Enum.KeyCode[getSetting("General", "keoirnOpen")]) and not processed then
 		if Debounce then return end
 		if Hidden then
 			Hidden = false
@@ -4326,7 +4326,7 @@ for _, TopbarButton in ipairs(Topbar:GetChildren()) do
 end
 
 
-function RayfieldLibrary:LoadConfiguration()
+function keoirnLibrary:LoadConfiguration()
 	local config
 
 	if debugX then
@@ -4360,15 +4360,15 @@ function RayfieldLibrary:LoadConfiguration()
 				end
 			else
 				notified = true
-				RayfieldLibrary:Notify({Title = "Rayfield Configurations", Content = "We couldn't enable Configuration Saving as you are not using software with filesystem support.", Image = 4384402990})
+				keoirnLibrary:Notify({Title = "keoirn Configurations", Content = "We couldn't enable Configuration Saving as you are not using software with filesystem support.", Image = 4384402990})
 			end
 		end)
 
 		if success and loaded and not notified then
-			RayfieldLibrary:Notify({Title = "Rayfield Configurations", Content = "The configuration file for this script has been loaded from a previous session.", Image = 4384403532})
+			keoirnLibrary:Notify({Title = "keoirn Configurations", Content = "The configuration file for this script has been loaded from a previous session.", Image = 4384403532})
 		elseif not success and not notified then
-			warn('Rayfield Configurations Error | '..tostring(result))
-			RayfieldLibrary:Notify({Title = "Rayfield Configurations", Content = "We've encountered an issue loading your configuration correctly.\n\nCheck the Developer Console for more information.", Image = 4384402990})
+			warn('keoirn Configurations Error | '..tostring(result))
+			keoirnLibrary:Notify({Title = "keoirn Configurations", Content = "We've encountered an issue loading your configuration correctly.\n\nCheck the Developer Console for more information.", Image = 4384402990})
 		end
 	end
 
@@ -4382,9 +4382,9 @@ if useStudio then
 	-- Feel free to place your own script here to see how it'd work in Roblox Studio before running it on your execution software.
 
 
-	--local Window = RayfieldLibrary:CreateWindow({
-	--	Name = "Rayfield Example Window",
-	--	LoadingTitle = "Rayfield Interface Suite",
+	--local Window = keoirnLibrary:CreateWindow({
+	--	Name = "keoirn Example Window",
+	--	LoadingTitle = "keoirn Interface Suite",
 	--	Theme = 'Default',
 	--	Icon = 0,
 	--	LoadingSubtitle = "by Sirius",
@@ -4403,9 +4403,9 @@ if useStudio then
 	--		Title = "Untitled",
 	--		Subtitle = "Key System",
 	--		Note = "No method of obtaining the key is provided",
-	--		FileName = "Key", -- It is recommended to use something unique as other scripts using Rayfield may overwrite your key file
+	--		FileName = "Key", -- It is recommended to use something unique as other scripts using keoirn may overwrite your key file
 	--		SaveKey = true, -- The user's key will be saved, but if you change the key, they will be unable to use your script
-	--		GrabKeyFromSite = false, -- If this is true, set Key below to the RAW site you would like Rayfield to get the key from
+	--		GrabKeyFromSite = false, -- If this is true, set Key below to the RAW site you would like keoirn to get the key from
 	--		Key = {"Hello"} -- List of keys that will be accepted by the system, can be RAW file links (pastebin, github etc) or simple strings ("hello","key22")
 	--	}
 	--})
@@ -4452,7 +4452,7 @@ if useStudio then
 	--})
 
 
-	----RayfieldLibrary:Notify({Title = "Rayfield Interface", Content = "Welcome to Rayfield. These - are the brand new notification design for Rayfield, with custom sizing and Rayfield calculated wait times.", Image = 4483362458})
+	----keoirnLibrary:Notify({Title = "keoirn Interface", Content = "Welcome to keoirn. These - are the brand new notification design for keoirn, with custom sizing and keoirn calculated wait times.", Image = 4483362458})
 
 	--local Section = Tab:CreateSection("Section Example")
 
@@ -4510,7 +4510,7 @@ if useStudio then
 	--})
 
 	--local thoptions = {}
-	--for themename, theme in pairs(RayfieldLibrary.Theme) do
+	--for themename, theme in pairs(keoirnLibrary.Theme) do
 	--	table.insert(thoptions, themename)
 	--end
 
@@ -4603,4 +4603,4 @@ end
 --	task.spawn(loadWithTimeout, "https://raw.githubusercontent.com/SiriusSoftwareLtd/Sirius/refs/heads/request/boost.lua")
 --end
 
-return RayfieldLibrary
+return keoirnLibrary
